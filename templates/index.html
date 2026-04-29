@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robotic Vision Hub | Mission Control</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <div class="logo">
+                <span class="pulse"></span>
+                <h1>ROBOTIC VISION UNIT v2.0</h1>
+            </div>
+            <div class="system-stats">
+                <div class="stat-item">SYS_STATUS: <span class="status-ok">OPTIMAL</span></div>
+                <div class="stat-item">LINK: <span id="fps-val">0.0</span> FPS</div>
+            </div>
+        </header>
+
+        <main>
+            <div class="video-section">
+                <div class="video-container">
+                    <img src="{{ url_for('video_feed') }}" alt="Live Feed">
+                    <div class="scanline"></div>
+                </div>
+            </div>
+
+            <aside class="controls-section">
+                <div class="control-card">
+                    <h3>MISSION PARAMETERS</h3>
+                    <div class="mode-display">
+                        CURRENT_MODE: <span id="mode-val">DNN</span>
+                    </div>
+                    <button id="switch-mode-btn" class="cyber-btn">CYCLE SENSORS</button>
+                    
+                    <div class="toggle-display">
+                        TARGET_LOCK: <span id="lock-val">ACTIVE</span>
+                    </div>
+                    <button id="toggle-lock-btn" class="cyber-btn">TOGGLE ACQUISITION</button>
+                </div>
+
+                <div class="control-card log-card">
+                    <h3>MISSION LOG</h3>
+                    <div id="log-container" class="log-lines">
+                        <p class="log-entry">> System Boot Complete</p>
+                        <p class="log-entry">> Sensor Array Connected</p>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <footer>
+            <div class="footer-line"></div>
+            <p>CONSOLIDATED ROBOTIC SYSTEMS &copy; 2026 | SECURE UPLINK ESTABLISHED</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
