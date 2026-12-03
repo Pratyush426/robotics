@@ -66,10 +66,10 @@ python eval_mot.py --mot-dir /path/to/MOT17/train --mode public
 python eval_mot.py --mot-dir /path/to/MOT17/train --mode dnn
 ```
 | Tracker | Mode | MOTA | IDF1 | ID Switches | FP | FN | CPU FPS |
-|---|---|---|---|---|---|---|---|
-| `centroid` | `public` | TODO: run `eval_mot.py` | - | - | - | - | - |
-| `hungarian` | `public` | TODO: run `eval_mot.py` | - | - | - | - | - |
-| `kalman_hungarian` | `public` | TODO: run `eval_mot.py` | - | - | - | - | - |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `centroid` | `public` | 43.73% | 44.14% | 7829 | 21198 | 160550 | 2684.8 |
+| `hungarian` | `public` | 44.67% | 47.00% | 4027 | 19401 | 162970 | 2101.8 |
+| `kalman_hungarian` | `public` | 44.84% | 49.84% | 2747 | 19592 | 163488 | 704.2 |
 
 ### 3. Monocular Distance & Bearing Error (`eval_distance.py`)
 ```bash
