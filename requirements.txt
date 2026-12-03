@@ -1,7 +1,9 @@
-opencv-python
-opencv-contrib-python
-numpy
-imutils
-scipy
-requests
-Flask
+opencv-python==4.9.0.80
+numpy==1.26.4
+scipy==1.16.0
+imutils==0.5.4
+requests==2.34.2
+Flask==3.1.2
+pytest==9.0.2
+motmetrics==1.4.0
+matplotlib==3.8.4
