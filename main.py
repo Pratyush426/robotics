@@ -1,6 +1,7 @@
 import os
 import sys
 import time
+import argparse
 import cv2
 import imutils
 import numpy as np
@@ -18,16 +19,25 @@ except ImportError:
 from config import *
 from utils import (draw_fps, draw_mode, draw_count, draw_trajectories, 
                    draw_robotics_hud, draw_status_bar, draw_radar, draw_prediction)
-from tracker import CentroidTracker
+from tracker import create_tracker
 from detector import ObjectDetector
 from demo_video import create_synthetic_video
 from analytics import calculate_robotics_data, select_primary_target, predict_future_position
 
 def main():
-    print("Initializing Robotic Vision System...")
-    
+    parser = argparse.ArgumentParser(description="Real-Time Object Detection & Tracking")
+    parser.add_argument(
+        "--tracker",
+        choices=["kalman_hungarian", "hungarian", "centroid"],
+        default=TRACKER_TYPE,
+        help="Tracker backend to use (default: %(default)s)",
+    )
+    args = parser.parse_args()
+
+    print(f"Initializing Robotic Vision System (tracker={args.tracker})...")
+
     # Initialize components
-    tracker = CentroidTracker(maxDisappeared=MAX_DISAPPEARED, maxDistance=MAX_DISTANCE)
+    tracker = create_tracker(args.tracker)
     detector = ObjectDetector()
     
     # Try webcam
@@ -132,7 +142,10 @@ def main():
                                      label_text=object_labels.get(obj_id))
                     
                     # 6. Path Prediction
-                    prediction = predict_future_position(tracker.history[obj_id])
+                    if hasattr(tracker, "predict_future"):
+                        prediction = tracker.predict_future(obj_id, frames_ahead=10)
+                    else:
+                        prediction = predict_future_position(tracker.history[obj_id])
                     draw_prediction(frame, centroid, prediction, color)
             
             # Draw Mini-Radar

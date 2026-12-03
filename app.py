@@ -9,7 +9,7 @@ from config import *
 from utils import (draw_fps, draw_mode, draw_count, draw_trajectories, 
                    draw_robotics_hud, draw_status_bar, draw_radar, draw_prediction,
                    draw_tripwire)
-from tracker import CentroidTracker
+from tracker import create_tracker
 from detector import ObjectDetector
 from demo_video import create_synthetic_video
 from analytics import (calculate_robotics_data, select_primary_target, 
@@ -33,7 +33,7 @@ class SystemState:
 state = SystemState()
 
 # Initialize Vision Components
-tracker = CentroidTracker(maxDisappeared=MAX_DISAPPEARED, maxDistance=MAX_DISTANCE)
+tracker = create_tracker(TRACKER_TYPE)
 detector = ObjectDetector()
 
 def gen_frames():
@@ -120,7 +120,10 @@ def gen_frames():
                                  is_locked, COLORS[obj_id % len(COLORS)], 
                                  label_text=state.object_labels.get(obj_id))
                 
-                prediction = predict_future_position(tracker.history[obj_id])
+                if hasattr(tracker, "predict_future"):
+                    prediction = tracker.predict_future(obj_id, frames_ahead=10)
+                else:
+                    prediction = predict_future_position(tracker.history[obj_id])
                 draw_prediction(frame, centroid, prediction, COLORS[obj_id % len(COLORS)])
         
         draw_radar(frame, analytics_results, state.locked_target_id, COLORS)
