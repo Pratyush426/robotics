@@ -1,28 +1,75 @@
+import os
+import warnings
+import cv2
 import numpy as np
 from config import FOCAL_LENGTH, KNOWN_WIDTH_PERSON
 
-def calculate_robotics_data(frame_width, rect, known_width=KNOWN_WIDTH_PERSON):
+CALIBRATION_PATH = "calibration.yaml"
+_CALIB_CACHE = None
+_WARNED_NO_CALIB = False
+
+
+def load_calibration(path=CALIBRATION_PATH):
+    """Load camera_matrix and dist_coeffs from calibration.yaml if present."""
+    global _CALIB_CACHE, _WARNED_NO_CALIB
+    if path == CALIBRATION_PATH and _CALIB_CACHE is not None:
+        return _CALIB_CACHE
+
+    if not os.path.exists(path):
+        if not _WARNED_NO_CALIB:
+            warnings.warn(
+                f"Calibration file '{path}' not found; falling back to hardcoded "
+                f"FOCAL_LENGTH={FOCAL_LENGTH} and 60-deg FOV assumption.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            _WARNED_NO_CALIB = True
+        return None, None
+
+    fs = cv2.FileStorage(path, cv2.FILE_STORAGE_READ)
+    K = fs.getNode("camera_matrix").mat()
+    dist = fs.getNode("dist_coeffs").mat()
+    fs.release()
+    if K is None or dist is None:
+        return None, None
+
+    if path == CALIBRATION_PATH:
+        _CALIB_CACHE = (K, dist)
+    return K, dist
+
+
+def calculate_robotics_data(frame_width, rect, known_width=KNOWN_WIDTH_PERSON, calibration=None):
     """
-    Calculates distance and angle for a given detection rectangle.
+    Calculates distance (m) and horizontal bearing angle (deg) for a bounding box.
+    Uses calibrated intrinsics (fx, cx) and undistortion when available.
     """
     (startX, startY, endX, endY) = rect
+    if endX - startX <= 0:
+        return 0.0, 0.0
+
+    K, dist = calibration if calibration is not None else load_calibration()
+    cy = (startY + endY) / 2.0
+
+    if K is not None and dist is not None:
+        pts = np.array(
+            [[[float(startX), cy]], [[float(endX), cy]], [[(startX + endX) / 2.0, cy]]],
+            dtype=np.float64,
+        )
+        undist = cv2.undistortPoints(pts, K, dist, P=K).reshape(-1, 2)
+        pixel_width = abs(undist[1, 0] - undist[0, 0])
+        if pixel_width <= 0:
+            return 0.0, 0.0
+        fx = float(K[0, 0])
+        cx_principal = float(K[0, 2])
+        distance = (known_width * fx) / pixel_width
+        angle = float(np.degrees(np.arctan2(undist[2, 0] - cx_principal, fx)))
+        return round(distance, 2), round(angle, 1)
+
     pixel_width = endX - startX
-    
-    if pixel_width <= 0:
-        return 0, 0
-    
-    # Distance estimation (Inverse Square Law simplified)
-    # distance = (known_width * focal_length) / pixel_width
     distance = (known_width * FOCAL_LENGTH) / pixel_width
-    
-    # Angle calculation (horizontal degrees from center)
     centroid_x = (startX + endX) / 2.0
     offset_x = centroid_x - (frame_width / 2.0)
-    
-    # Assuming approx 60 degree FOV for common webcams
-    # offset_x / (frame_width / 2) * (FOV / 2)
     angle = (offset_x / (frame_width / 2.0)) * 30.0
-    
     return round(distance, 2), round(angle, 1)
 
 def select_primary_target(objects, analytics_data):
